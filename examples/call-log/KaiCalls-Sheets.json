@@ -1,0 +1,245 @@
+{
+  "name": "KaiCalls • Call outcomes to a private Google Sheet",
+  "active": false,
+  "nodes": [
+    {
+      "id": "91ee8b77-2c92-4cca-9d58-ebb04d65b51e",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        260
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "notes": "Inactive until published",
+      "notesInFlow": true
+    },
+    {
+      "id": "aca4239f-52b8-4418-b076-85f3afb6a141",
+      "name": "List recent calls",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        260
+      ],
+      "parameters": {
+        "method": "GET",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 20000
+        },
+        "url": "https://www.kaicalls.com/api/v1/calls",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "business_id",
+              "value": "REPLACE_BUSINESS_ID"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            },
+            {
+              "name": "created_after",
+              "value": "={{ $now.minus({ hours: 2 }).toUTC().toISO() }}"
+            }
+          ]
+        }
+      },
+      "notes": "Set business ID and calls:read credential",
+      "notesInFlow": true
+    },
+    {
+      "id": "94eed229-95d6-4120-9d9e-37a901ec0a19",
+      "name": "Check coverage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        260
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const page = $input.first().json;\nif (!Array.isArray(page.calls) || typeof page.has_more !== 'boolean') throw Error('Unexpected KaiCalls list response');\nif (page.has_more || page.calls.length >= 100) throw Error('Window reached 100 calls. Use pagination before relying on this report.');\nconst ids = new Set();\nfor (const call of page.calls) {\n  if (typeof call.id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(call.id)) throw Error('Invalid call ID');\n  ids.add(call.id);\n}\nreturn [...ids].map(id => ({ json:{id}, pairedItem:{item:0} }));"
+      },
+      "notes": "Stop on a saturated window",
+      "notesInFlow": true
+    },
+    {
+      "id": "58266ca2-0ce5-4f09-84dd-90d3d9695541",
+      "name": "Get each outcome",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        260
+      ],
+      "parameters": {
+        "method": "GET",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1100
+            }
+          }
+        },
+        "url": "https://www.kaicalls.com/api/v1/calls",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ $json.id }}"
+            }
+          ]
+        }
+      },
+      "notes": "Use the same calls:read credential",
+      "notesInFlow": true
+    },
+    {
+      "id": "fbc62c67-85e0-47ec-b7af-51f6a48a9175",
+      "name": "Select columns",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        260
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function safe(value) {\n const s = String(value ?? '').slice(0,2000);\n return /^[\\s\\u0000-\\u001f]*[=+@-]/.test(s) ? \"'\" + s : s;\n}\nreturn $input.all().map(({json:c},i)=>{\n if (typeof c.id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(c.id) || !['inbound','outbound'].includes(c.direction) || typeof c.status !== 'string' || !Number.isFinite(Date.parse(c.created_at))) throw Error('Unexpected KaiCalls detail response');\n return {json:{CallID:c.id,CreatedUTC:new Date(c.created_at).toISOString(),Direction:c.direction,Status:safe(c.status),Duration:c.duration == null ? '' : Number.isFinite(Number(c.duration)) ? Number(c.duration) : '',Agent:safe(c.agent_name),Summary:safe(c.summary)},pairedItem:{item:i}};\n});"
+      },
+      "notes": "No recording links or transcript fields",
+      "notesInFlow": true
+    },
+    {
+      "id": "4fbb8ac2-5350-40b7-b392-4dcb0b7e90ba",
+      "name": "Update call log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        1300,
+        260
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Calls"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": [],
+          "matchingColumns": [
+            "CallID"
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "notes": "Private sheet with CallID as unique key",
+      "notesInFlow": true
+    }
+  ],
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "List recent calls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List recent calls": {
+      "main": [
+        [
+          {
+            "node": "Check coverage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check coverage": {
+      "main": [
+        [
+          {
+            "node": "Get each outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get each outcome": {
+      "main": [
+        [
+          {
+            "node": "Select columns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select columns": {
+      "main": [
+        [
+          {
+            "node": "Update call log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  }
+}

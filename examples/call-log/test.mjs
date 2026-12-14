@@ -1,0 +1,30 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const workflow=JSON.parse(fs.readFileSync('KaiCalls-Sheets.json'));
+const {nodes:n,connections:c}=workflow;
+const run=(i,json)=>Function('$input',n[i].parameters.jsCode)({first:()=>({json}),all:()=>json.map(json=>({json}))}).map(o=>o.json);
+const page={calls:[{id:'a1'},{id:'a1'},{id:'b2'}],has_more:false};
+assert.deepEqual(run(2,page),[{id:'a1'},{id:'b2'}]);
+assert.deepEqual(run(2,{calls:[],has_more:false}),[]);
+assert.throws(()=>run(2,{...page,has_more:true}),/100/);
+assert.throws(()=>run(2,{calls:[{id:null}],has_more:false}),/Invalid/);
+assert.throws(()=>run(2,{}),/Unexpected/);
+const ref={id:'a1',direction:'inbound',created_at:'2026-01-02T09:00:00-04:00',status:'completed',summary:' =1+1',recording_url:'sensitive',duration:0};
+const row=run(4,[ref])[0];
+assert.deepEqual(Object.keys(row),fs.readFileSync('Calls.csv','utf8').trim().split(','));
+assert.equal(row.CreatedUTC,'2026-01-02T13:00:00.000Z');
+assert.equal(row.Duration,0);
+assert.equal(row.Summary,"' =1+1");
+assert(!JSON.stringify(row).includes('sensitive'));
+assert.throws(()=>run(4,[{id:'x'}]),/Unexpected/);
+assert.equal(run(4,[{...ref,direction:'outbound',summary:null}])[0].Summary,'');
+assert.equal(workflow.active,false);
+for(let i=0;i<5;i++)assert.equal(c[n[i].name].main[0][0].node,n[i+1].name);
+for (const i of [1,3]) {
+ const p=n[i].parameters;
+ assert.equal(p.method,'GET');assert.equal(p.url,'https://www.kaicalls.com/api/v1/calls');
+ assert.equal(p.genericAuthType,'httpHeaderAuth');
+}
+const p=n[5].parameters;
+assert.equal(p.operation,'appendOrUpdate');assert.deepEqual(p.columns.matchingColumns,['CallID']);assert.equal(p.options.cellFormat,'RAW');
+console.log('PASS | 27 assertions | fixture transforms and static workflow contract only');

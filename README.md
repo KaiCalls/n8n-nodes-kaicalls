@@ -4,6 +4,10 @@ Official n8n community node package for [KaiCalls](https://www.kaicalls.com), th
 
 Use this package when you want n8n workflows to react to KaiCalls events or create KaiCalls leads from another system.
 
+## Recover recent calls in Google Sheets
+
+[Import the example workflow](examples/call-log) to catch missing rows and refresh late summaries. It reads the last two hours of KaiCalls records once an hour. No outbound calls. Requires a KaiCalls account and a private Google Sheet. [Try KaiCalls](https://www.kaicalls.com/?utm_source=github&utm_medium=workflow&utm_campaign=kc_sheets_replay_v1&utm_content=readme).
+
 ## Quick Answer
 
 **What is `n8n-nodes-kaicalls`?** It is the official KaiCalls n8n community node package.
