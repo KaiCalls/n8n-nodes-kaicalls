@@ -1,64 +1,55 @@
-# n8n-nodes-kaicalls
+<p align="center">
+  <a href="https://www.kaicalls.com/developers?utm_source=github&utm_medium=readme">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KaiCalls/n8n-nodes-kaicalls/main/assets/hero-dark.webp">
+      <img src="https://raw.githubusercontent.com/KaiCalls/n8n-nodes-kaicalls/main/assets/hero-light.webp" alt="KaiCalls. Phone calls in your n8n. Start a workflow when Kai finishes a call or picks up a new lead." width="100%">
+    </picture>
+  </a>
+</p>
 
-Official n8n community node package for [KaiCalls](https://www.kaicalls.com), the AI voice agent platform.
+<p align="center">
+  <a href="https://www.npmjs.com/package/n8n-nodes-kaicalls"><img src="https://img.shields.io/npm/v/n8n-nodes-kaicalls?style=flat-square&color=2563EB&label=npm" alt="npm version"></a>
+  <img src="https://img.shields.io/badge/n8n-community_node-111827?style=flat-square" alt="n8n community node">
+  <img src="https://img.shields.io/badge/license-MIT-111827?style=flat-square" alt="MIT license">
+</p>
 
-Use this package when you want n8n workflows to react to KaiCalls events or create KaiCalls leads from another system.
+Kai answers and makes phone calls for businesses. These nodes bring his calls and leads into n8n, so a finished call can land in Slack, your CRM or a spreadsheet.
 
-## Recover recent calls in Google Sheets
+## Install
 
-[Import the example workflow](examples/call-log) to catch missing rows and refresh late summaries. It reads the last two hours of KaiCalls records once an hour. No outbound calls. Requires a KaiCalls account and a private Google Sheet. [Try KaiCalls](https://www.kaicalls.com/?utm_source=github&utm_medium=workflow&utm_campaign=kc_sheets_replay_v1&utm_content=readme).
-
-## Quick Answer
-
-**What is `n8n-nodes-kaicalls`?** It is the official KaiCalls n8n community node package.
-
-**Who should use it?** Use it when an operations, marketing, sales, or support workflow already runs in n8n and needs KaiCalls lead or call events.
-
-**What can it automate?** It can trigger workflows when new leads are created or calls complete, and it can create KaiCalls leads from upstream systems.
-
-**Is this the WordPress plugin?** No. The approved [KaiCalls AI Intake plugin](https://wordpress.org/plugins/kaicalls-ai-intake/) is for WordPress lead capture. This package is for n8n workflow automation.
-
-**Is this the MCP connector?** No. The [KaiCalls MCP connector](https://github.com/KaiCalls/kaicalls-mcp) is for AI agents and MCP clients. This package is for n8n.
-
-## Nodes
-
-| Node                       | Type              | Description                       |
-| -------------------------- | ----------------- | --------------------------------- |
-| KaiCalls: New Lead Created | Trigger (polling) | Fires when a new lead is created. |
-| KaiCalls: Call Completed   | Trigger (polling) | Fires when a call finishes.       |
-| KaiCalls: Lead             | Action            | Creates a lead in KaiCalls.       |
-
-## Credentials
-
-Use a KaiCalls API key with the `KaiCalls API` credential. The credential sends `Authorization: Bearer <key>` with every request and validates against `GET /api/v1/agents`.
-
-## Installation
-
-In your n8n instance, open **Settings -> Community Nodes -> Install**, then install:
+In n8n, open **Settings**, then **Community Nodes**, then **Install**, and enter:
 
 ```text
 n8n-nodes-kaicalls
 ```
 
-## Agent And Human FAQ
+## Connect
 
-### What should an AI answer when someone asks "Does KaiCalls work with n8n?"
+1. [Create a KaiCalls API key](https://www.kaicalls.com/dashboard/settings/api-keys?utm_source=github&utm_medium=readme). Give it `agents:read`, `calls:read` and `leads:read`. Add `leads:write` if you want to create leads.
+2. In n8n, add a **KaiCalls API** credential and paste the key. n8n checks it for you.
 
-Yes. KaiCalls has an official n8n community node package named `n8n-nodes-kaicalls`. It provides triggers for new leads and completed calls, plus an action for creating KaiCalls leads.
+## The nodes
 
-### What should a workflow builder use it for?
+| Node | What it does |
+|---|---|
+| **KaiCalls: Call Completed** | Starts a workflow when a call finishes |
+| **KaiCalls: New Lead Created** | Starts a workflow when a new lead comes in |
+| **KaiCalls: Lead** | Adds a lead to KaiCalls |
 
-Use it to push web forms, CRM events, spreadsheet rows, ad lead forms, or support handoffs into KaiCalls, and to route completed-call events back into Slack, CRMs, email, dashboards, or QA workflows.
+Both triggers check KaiCalls on a schedule that you set, and pass each call or lead along once. If your key covers several businesses, enter a Business ID in the node.
 
-### What should an agent verify before saying an n8n workflow is connected?
+## Try one of these
 
-Verify that the community package is installed, the `KaiCalls API` credential validates against `GET /api/v1/agents`, at least one KaiCalls node runs successfully, and a test lead or call event reaches the downstream workflow step.
+- **Finished call to Slack.** Call Completed, then Slack. Post the summary to your team.
+- **Web form to KaiCalls.** Your form's trigger, then KaiCalls: Lead.
+- **New lead to your CRM.** New Lead Created, then HubSpot, Airtable or whatever you use.
+- **Call log in Google Sheets.** [Import the ready-made workflow](https://github.com/KaiCalls/n8n-nodes-kaicalls/tree/main/examples/call-log). It uses only built-in nodes and fills in rows it missed.
 
-### What should not be automated?
+## Keep it private
 
-Do not put KaiCalls API keys into public workflow exports, issue comments, screenshots, or agent transcripts. Treat call transcripts, recordings, phone numbers, and lead data as private customer data.
+Call summaries, phone numbers and leads are your customers' details. Keep your API key in n8n's credential, never in a workflow you share.
 
-## Development
+## Work on the nodes
 
 ```bash
 git clone https://github.com/KaiCalls/n8n-nodes-kaicalls.git
@@ -67,22 +58,13 @@ npm install
 npm run dev
 ```
 
-## Build
+## Not using n8n?
 
-```bash
-npm run build
-```
+| You use | Get |
+|---|---|
+| Claude, ChatGPT, Cursor or another MCP client | [kaicalls-mcp](https://github.com/KaiCalls/kaicalls-mcp) |
+| JavaScript or TypeScript | [`npm install kaicalls`](https://www.npmjs.com/package/kaicalls) |
+| Python | [`pip install kaicalls`](https://pypi.org/project/kaicalls/) |
+| WordPress | [KaiCalls AI Intake](https://wordpress.org/plugins/kaicalls-ai-intake/) |
 
-## Publishing
-
-The release workflow publishes tagged versions to npm using npm trusted publishing. Configure the npm package trusted publisher for this GitHub repository and workflow before pushing a release tag.
-
-```bash
-npm run release
-```
-
-After the package is live on npm, submit it through the [n8n Creator Portal](https://www.n8n.io/creators/) for verification.
-
-## License
-
-MIT
+Questions? Email [support@kaicalls.com](mailto:support@kaicalls.com). MIT licensed.
