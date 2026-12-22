@@ -1,12 +1,30 @@
 import type {
 	IDataObject,
-	IHttpRequestOptions,
 	INodeExecutionData,
 	INodeType,
 	INodeTypeDescription,
 	IPollFunctions,
 } from 'n8n-workflow';
 import { NodeConnectionTypes } from 'n8n-workflow';
+import { pollRecords } from '../shared/pollRecords';
+
+const ACTIVE_STATUSES = [
+	'queued',
+	'ringing',
+	'in-progress',
+	'in_progress',
+	'started',
+	'forwarding',
+];
+const SUMMARY_WAIT_MS = 10 * 60 * 1000;
+
+// The summary lands a few seconds after the call ends. Wait for it, but not forever:
+// a call nobody picked up has none.
+function isFinished(call: IDataObject): boolean {
+	if (ACTIVE_STATUSES.includes(String(call.status))) return false;
+	const endedAt = Date.parse(String(call.created_at)) + Number(call.duration ?? 0) * 1000;
+	return Boolean(call.summary) || Date.now() - endedAt > SUMMARY_WAIT_MS;
+}
 
 export class KaiCallsCallCompleted implements INodeType {
 	description: INodeTypeDescription = {
@@ -50,43 +68,10 @@ export class KaiCallsCallCompleted implements INodeType {
 	};
 
 	async poll(this: IPollFunctions): Promise<INodeExecutionData[][] | null> {
-		const staticData = this.getWorkflowStaticData('node');
-		const now = new Date().toISOString();
-		const lastRun = (staticData.lastRun as string | undefined) ?? now;
-
-		const businessId = this.getNodeParameter('businessId', '') as string;
-		const limit = this.getNodeParameter('limit', 50) as number;
-
-		const qs: IDataObject = {
-			after: lastRun,
-			limit,
-		};
-
-		if (businessId) {
-			qs.business_id = businessId;
-		}
-
-		const options: IHttpRequestOptions = {
-			method: 'GET',
-			url: 'https://www.kaicalls.com/api/v1/zapier/triggers/call-completed',
-			qs,
-			json: true,
-		};
-
-		const response = (await this.helpers.httpRequestWithAuthentication.call(
+		return await pollRecords(
 			this,
-			'kaiCallsApi',
-			options,
-		)) as { items?: IDataObject[] };
-
-		staticData.lastRun = now;
-
-		const items = Array.isArray(response.items) ? response.items : [];
-
-		if (!items.length) {
-			return null;
-		}
-
-		return [items.map((item) => ({ json: item }))];
+			'https://www.kaicalls.com/api/v1/zapier/triggers/call-completed',
+			isFinished,
+		);
 	}
 }

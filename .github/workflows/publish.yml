@@ -1,9 +1,13 @@
 name: Publish to npm
 
+# Runs when a version change lands on main, or by hand. npm trusts this repository
+# and this file name (trusted publishing), so there is no token to store.
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [main]
+    paths:
+      - package.json
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,8 +20,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           registry-url: 'https://registry.npmjs.org'
       - run: npm ci
-      - run: npm run build
+      - run: npm test
       - run: npm publish --provenance --access public
