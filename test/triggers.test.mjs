@@ -81,3 +81,8 @@ test('testing the node in the editor shows recent records', async () => {
 	const context = n8n([{ id: 'recent', created_at: minutesAgo(500) }], 'manual');
 	assert.deepEqual(ids(await poll(KaiCallsLeadCreated, context)), ['recent']);
 });
+
+test('polling triggers are not exposed as callable AI tools', () => {
+	assert.notEqual(new KaiCallsCallCompleted().description.usableAsTool, true);
+	assert.notEqual(new KaiCallsLeadCreated().description.usableAsTool, true);
+});
